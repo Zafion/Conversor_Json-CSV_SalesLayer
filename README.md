@@ -24,7 +24,8 @@ Built automatically by GitHub Actions:
 | Platform | Download |
 |---------|----------|
 | **Windows (.exe)** | https://raw.githubusercontent.com/Zafion/Conversor_Json-CSV_SalesLayer/refs/heads/main/app-windows-latest.zip |
-| **macOS** | https://raw.githubusercontent.com/Zafion/Conversor_Json-CSV_SalesLayer/refs/heads/main/app-macos-latest.zip |
+| **macOS Intel (x86_64)** | https://raw.githubusercontent.com/Zafion/Conversor_Json-CSV_SalesLayer/refs/heads/main/app-macos-latest.zip |
+| **macOS Apple Silicon (arm64, macos-15)** | [app-macos-15-arm64.zip](./app-macos-15-arm64.zip?raw=true) |
 | **Linux** | https://raw.githubusercontent.com/Zafion/Conversor_Json-CSV_SalesLayer/refs/heads/main/app-ubuntu-latest.zip |
 
 ---
@@ -101,10 +102,7 @@ Result is in `dist/`.
 
 ## 🏭 GitHub Actions Auto‑Build
 
-Three binaries are generated for:
-- Windows  
-- macOS  
-- Linux  
+Four builds are generated: Windows, Linux, macOS Intel (x86_64), and macOS Apple Silicon (arm64). The Apple Silicon ZIP contains a `.app` bundle and requires no Rosetta. It is not notarized.  
 
 They appear under:  
 **Actions → Build desktop binaries → Artifacts**
@@ -144,7 +142,8 @@ Compilados automáticamente por GitHub Actions:
 | Plataforma | Descarga |
 |-----------|----------|
 | **Windows (.exe)** | https://raw.githubusercontent.com/Zafion/Conversor_Json-CSV_SalesLayer/refs/heads/main/app-windows-latest.zip |
-| **macOS** | https://raw.githubusercontent.com/Zafion/Conversor_Json-CSV_SalesLayer/refs/heads/main/app-macos-latest.zip |
+| **macOS Intel (x86_64)** | https://raw.githubusercontent.com/Zafion/Conversor_Json-CSV_SalesLayer/refs/heads/main/app-macos-latest.zip |
+| **macOS Apple Silicon (arm64, macos-15)** | [app-macos-15-arm64.zip](./app-macos-15-arm64.zip?raw=true) |
 | **Linux** | https://raw.githubusercontent.com/Zafion/Conversor_Json-CSV_SalesLayer/refs/heads/main/app-ubuntu-latest.zip |
 
 ---
@@ -221,10 +220,7 @@ El resultado aparece en `dist/`.
 
 ## 🏭 Compilación automática con GitHub Actions
 
-Se generan ejecutables para:
-- Windows  
-- macOS  
-- Linux  
+Se generan cuatro compilaciones: Windows, Linux, macOS Intel (x86_64) y macOS Apple Silicon (arm64). El ZIP de Apple Silicon contiene una `.app` y no necesita Rosetta. No está notarizada.  
 
 Disponibles en:  
 **Actions → Build desktop binaries → Artifacts**
