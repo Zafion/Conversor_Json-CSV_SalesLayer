@@ -2,41 +2,112 @@ name: Build desktop binaries
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master, apple-silicon-build]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Build on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Build ${{ matrix.artifact }}
+    runs-on: ${{ matrix.runner }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - runner: windows-latest
+            artifact: app-windows-latest
+          - runner: ubuntu-latest
+            artifact: app-ubuntu-latest
+          - runner: macos-15-intel
+            artifact: app-macos-intel
+            arch: x86_64
+          - runner: macos-15
+            artifact: app-macos-15-arm64
+            arch: arm64
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install pyinstaller
+      - name: Install PyInstaller
+        run: python -m pip install pyinstaller
 
-      - name: Build with PyInstaller
-        run: |
-          pyinstaller --onefile --windowed json_to_csv_saleslayer_gui.py
+      - name: Build on Windows and Linux
+        if: runner.os != 'macOS'
+        run: python -m PyInstaller --onefile --windowed json_to_csv_saleslayer_gui.py
 
-      - name: List dist contents
-        run: ls -R dist
+      - name: Package and verify macOS app
+        if: runner.os == 'macOS'
         shell: bash
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          ARTIFACT: ${{ matrix.artifact }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$TARGET_ARCH"
+          python -c 'import tkinter; print(tkinter.TkVersion)'
+          name=SalesLayer-JSON-to-CSV
+          python -m PyInstaller --onedir --windowed --name "$name" \
+            --osx-bundle-identifier com.zafion.saleslayer-json-to-csv \
+            --target-arch "$TARGET_ARCH" json_to_csv_saleslayer_gui.py
+          mkdir -p packages verified
+          ditto -c -k --sequesterRsrc --keepParent "dist/$name.app" "packages/$ARTIFACT.zip"
+          ditto -x -k "packages/$ARTIFACT.zip" verified
+          app="verified/$name.app"
+          exe="$app/Contents/MacOS/$name"
+          test "$(lipo -archs "$exe")" = "$TARGET_ARCH"
+          codesign --verify --deep --strict "$app"
+          "$exe" > "$RUNNER_TEMP/app-launch.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 5
+          if ! kill -0 "$pid" 2>/dev/null; then
+            cat "$RUNNER_TEMP/app-launch.log"
+            exit 1
+          fi
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'macOS'
         with:
-          name: app-${{ matrix.os }}
+          name: ${{ matrix.artifact }}
           path: dist/**
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: ${{ matrix.artifact }}
+          path: packages/${{ matrix.artifact }}.zip
+          if-no-files-found: error
+
+  store-test-download:
+    name: Store verified ARM64 ZIP on the test branch
+    if: github.ref == 'refs/heads/apple-silicon-build'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apple-silicon-build
+      - name: Check that the branch still matches the build
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-macos-15-arm64
+      - name: Commit only the tested download
+        run: |
+          git add -- app-macos-15-arm64.zip
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Add verified Apple Silicon download'
+          git push origin HEAD:refs/heads/apple-silicon-build
